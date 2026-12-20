@@ -1,138 +1,64 @@
-/* DSH 模拟容器 · 入口位置 card + embedded settings section */
+/* DSH 模拟容器 · 入口位置 strip + embedded settings section */
 
-.dgc-placement-card {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 14px;
+.dgc-prefs-bar {
+  margin-bottom: 12px;
+  padding: 10px 14px;
 }
 
-.dgc-placement-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.dgc-placement-heading {
-  min-width: 0;
-}
-
-.dgc-placement-head h3 {
+.dgc-prefs-inline {
   display: flex;
   align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.dgc-prefs-label {
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
-  margin: 0;
-  font-size: 14px;
+  color: var(--dgc-text);
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.4;
+  white-space: nowrap;
 }
 
-.dgc-placement-head h3 .dgc-icon {
-  color: var(--dgc-accent);
+.dgc-prefs-label .dgc-icon {
+  color: var(--dgc-muted);
 }
 
-.dgc-placement-head p {
-  margin: 4px 0 0;
-  font-size: 12.5px;
-  line-height: 1.55;
+.dgc-prefs-hint {
+  min-width: 0;
+  color: var(--dgc-muted);
+  font-size: 12px;
+  line-height: 1.45;
 }
 
 .dgc-placement-saving {
   flex: none;
-  padding-top: 2px;
   color: var(--dgc-muted);
   font-size: 12px;
   white-space: nowrap;
 }
 
 .dgc-placement-options {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  flex: none;
 }
 
-.dgc-placement-option {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  width: 100%;
-  min-width: 0;
-  padding: 10px 12px;
-  border: 1px solid var(--dgc-border);
-  border-radius: 10px;
-  background: var(--dgc-surface-2);
-  color: var(--dgc-text);
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+.dgc-placement-options > button {
+  min-height: 28px;
+  padding: 4px 12px;
+  font-size: 12.5px;
 }
 
-.dgc-placement-option:hover:not(:disabled) {
-  border-color: var(--dgc-border-strong);
-  background: var(--dgc-hover);
-}
-
-.dgc-placement-option:focus-visible {
-  outline: 2px solid var(--dgc-focus, var(--dgc-accent));
-  outline-offset: 1px;
-}
-
-.dgc-placement-option:disabled {
+.dgc-placement-options > button:disabled {
   cursor: default;
   opacity: 0.72;
 }
 
-.dgc-placement-option.is-selected {
-  border-color: var(--dgc-accent);
-  background: var(--dgc-accent-soft);
-  box-shadow: inset 0 0 0 1px var(--dgc-accent);
-}
-
-.dgc-placement-radio {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 16px;
-  height: 16px;
-  margin-top: 1px;
-  border: 1.5px solid var(--dgc-border-strong);
-  border-radius: 50%;
-  background: var(--dgc-surface);
-}
-
-.dgc-placement-option.is-selected .dgc-placement-radio {
-  border-color: var(--dgc-accent);
-}
-
-.dgc-placement-option.is-selected .dgc-placement-radio::after {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--dgc-accent);
-}
-
-.dgc-placement-option-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.dgc-placement-option-title {
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.45;
-}
-
-.dgc-placement-option-desc {
-  color: var(--dgc-muted);
-  font-size: 11.5px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
+.dgc-placement-options > button:focus-visible {
+  outline: 2px solid var(--dgc-focus, var(--dgc-accent));
+  outline-offset: 1px;
 }
 
 /* ── embedded manager inside the real DSH Settings modal ─────────────────── */
@@ -155,63 +81,30 @@
   scrollbar-width: auto;
 }
 
-.dgc-manager-embedded .dgc-embed-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+.dgc-manager-embedded .dgc-manager-inner {
+  max-width: none;
+}
+
+.dgc-manager-embedded .dgc-manager-head {
   margin-bottom: 14px;
 }
 
-.dgc-manager-embedded .dgc-embed-heading {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  min-width: 0;
-}
-
-.dgc-manager-embedded .dgc-embed-heading-text {
-  min-width: 0;
-}
-
-.dgc-manager-embedded .dgc-embed-icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 34px;
-  height: 34px;
-  border: 1px solid var(--dgc-border);
+.dgc-manager-embedded .dgc-brand-icon {
+  width: 36px;
+  height: 36px;
   border-radius: 10px;
-  background: var(--dgc-accent-soft);
-  color: var(--dgc-accent);
 }
 
-.dgc-manager-embedded .dgc-embed-title {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.35;
-  letter-spacing: -0.01em;
+.dgc-manager-embedded .dgc-brand h1 {
+  font-size: 19px;
 }
 
-.dgc-manager-embedded .dgc-embed-subtitle {
-  margin: 3px 0 0;
-  max-width: 540px;
+.dgc-manager-embedded .dgc-brand p {
   font-size: 12.5px;
-  line-height: 1.5;
 }
 
-.dgc-manager-embedded .dgc-embed-head .dgc-manager-head-actions {
-  flex: none;
-}
-
-.dgc-manager-embedded .dgc-add-grid {
-  grid-template-columns: 1fr;
-}
-
-.dgc-manager-embedded .dgc-inbox-card,
-.dgc-manager-embedded .dgc-add-card,
+.dgc-manager-embedded .dgc-compose,
+.dgc-manager-embedded .dgc-prefs-bar,
 .dgc-manager-embedded .dgc-env-card {
   min-width: 0;
 }

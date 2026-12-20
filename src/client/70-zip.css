@@ -1,66 +1,13 @@
-/* DSH 模拟容器 · ZIP snapshot export / import UI */
-
-.dgc-import-card .dgc-import-heading {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  min-width: 0;
-}
-
-.dgc-import-card .dgc-import-source-field {
-  margin-top: 14px;
-}
-
-.dgc-import-card .dgc-import-source-field > .dgc-hint {
-  margin-top: 6px;
-}
-
-.dgc-import-card .dgc-import-grid {
-  margin-top: 12px;
-}
-
-.dgc-import-card .dgc-import-cred-field {
-  justify-content: flex-end;
-}
-
-.dgc-import-card .dgc-import-cred-row {
-  margin-top: 0;
-  min-height: 34px;
-}
-
-.dgc-import-card .dgc-import-safe {
-  margin-top: 10px;
-}
-
-.dgc-import-card .dgc-hint-danger {
-  margin-top: 10px;
-}
+/* DSH 模拟容器 · ZIP snapshot export dialog + import form tweaks */
 
 .dgc-snapshot-form .dgc-zip-export-hint {
   margin-top: 8px;
 }
 
-/* The import card lives inside the settings modal too (≤ 700px): keep the
-   source row from squeezing the input and stack the checkbox under the title. */
-.dgc-manager-embedded .dgc-import-card .dgc-import-grid {
-  grid-template-columns: 1fr;
-  gap: 10px;
+.dgc-import-form .dgc-hint-danger {
+  color: var(--dgc-danger);
 }
 
-.dgc-manager-embedded .dgc-import-card .dgc-import-cred-field {
-  justify-content: flex-start;
-}
-
-@media (max-width: 620px) {
-  .dgc-import-card .dgc-inline-field {
-    flex-wrap: wrap;
-  }
-
-  .dgc-import-card .dgc-inline-field > .dgc-input {
-    flex-basis: 100%;
-  }
-
-  .dgc-manager-embedded .dgc-import-card .dgc-import-grid {
-    grid-template-columns: 1fr;
-  }
+.dgc-import-form .dgc-hint-danger .dgc-icon {
+  color: var(--dgc-danger);
 }

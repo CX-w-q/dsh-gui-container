@@ -82,7 +82,7 @@ async function savePlacementPreference(mode) {
   return confirmed;
 }
 
-/** Manager-page card: three radio choices, persisted immediately. */
+/** Manager-page strip: three horizontal radio segments, persisted immediately. */
 function PlacementCard({ embedded = false } = {}) {
   const state = useStore();
   const [saving, setSaving] = useState(false);
@@ -117,43 +117,43 @@ function PlacementCard({ embedded = false } = {}) {
 
   return h(
     'section',
-    { className: 'dgc-card dgc-placement-card', 'data-placement-card': 'true' },
+    {
+      className: 'dgc-card dgc-prefs-bar dgc-placement-card',
+      'data-placement-card': 'true',
+      'aria-label': t('placement.title'),
+    },
     h(
       'div',
-      { className: 'dgc-placement-head' },
+      { className: 'dgc-prefs-inline' },
+      h(
+        'span',
+        { className: 'dgc-prefs-label' },
+        h(Icon, { name: 'settings', size: 15 }),
+        h('span', null, t('placement.title')),
+      ),
       h(
         'div',
-        { className: 'dgc-placement-heading' },
-        h('h3', null, h(Icon, { name: 'settings', size: 15 }), h('span', null, t('placement.title'))),
-        h('p', { className: 'dgc-muted' }, t('placement.desc')),
-      ),
-      saving ? h('span', { className: 'dgc-placement-saving', role: 'status' }, t('placement.saving')) : null,
-    ),
-    h(
-      'div',
-      { className: 'dgc-placement-options', role: 'radiogroup', 'aria-label': t('placement.title') },
-      PLACEMENT_MODES.map((mode) =>
-        h(
-          'button',
-          {
-            key: mode,
-            type: 'button',
-            role: 'radio',
-            'aria-checked': placement === mode ? 'true' : 'false',
-            'data-placement-mode': mode,
-            className: `dgc-placement-option ${placement === mode ? 'is-selected' : ''}`.trim(),
-            disabled: saving,
-            onClick: () => choose(mode),
-          },
-          h('span', { className: 'dgc-placement-radio', 'aria-hidden': true }),
+        { className: 'dgc-segment dgc-placement-options', role: 'radiogroup', 'aria-label': t('placement.title') },
+        PLACEMENT_MODES.map((mode) =>
           h(
-            'span',
-            { className: 'dgc-placement-option-text' },
-            h('span', { className: 'dgc-placement-option-title' }, t(`placement.mode.${mode}`)),
-            h('span', { className: 'dgc-placement-option-desc' }, t(`placement.mode.${mode}Desc`)),
+            'button',
+            {
+              key: mode,
+              type: 'button',
+              role: 'radio',
+              'aria-checked': placement === mode ? 'true' : 'false',
+              'data-placement-mode': mode,
+              className: `dgc-placement-option ${placement === mode ? 'is-selected' : ''}`.trim(),
+              disabled: saving,
+              onClick: () => choose(mode),
+            },
+            t(`placement.mode.${mode}`),
           ),
         ),
       ),
+      saving
+        ? h('span', { className: 'dgc-placement-saving', role: 'status' }, t('placement.savingShort'))
+        : h('span', { className: 'dgc-prefs-hint' }, t(`placement.mode.${placement}Desc`)),
     ),
   );
 }

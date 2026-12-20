@@ -317,6 +317,46 @@ async function pickFolder() {
   return '';
 }
 
+/**
+ * Absolute paths of folders dropped from the OS file manager. DSH Desktop
+ * exposes `window.__DSH_HOST_PATHS__.pathFor(file)` (Electron webUtils) on the
+ * main frame; older/preload-less environments may still set `file.path`.
+ * Browsers without either return [] so callers can fall back to pickFolder().
+ */
+function draggedFolderPaths(dataTransfer) {
+  const out = [];
+  if (!dataTransfer) return out;
+  let files = [];
+  try {
+    files = dataTransfer.files ? Array.from(dataTransfer.files) : [];
+  } catch {
+    files = [];
+  }
+  let bridge = null;
+  try {
+    bridge = window.__DSH_HOST_PATHS__ || null;
+  } catch {
+    bridge = null;
+  }
+  for (const file of files) {
+    let path = '';
+    try {
+      if (bridge && typeof bridge.pathFor === 'function') path = bridge.pathFor(file) || '';
+    } catch {
+      path = '';
+    }
+    if (!path) {
+      try {
+        path = file?.path || '';
+      } catch {
+        path = '';
+      }
+    }
+    if (path && !out.includes(path)) out.push(path);
+  }
+  return out;
+}
+
 // ── tiny formatting helpers ────────────────────────────────────────────────
 
 function formatDate(ms) {

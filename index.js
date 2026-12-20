@@ -17,7 +17,6 @@ import {
   readSkill,
 } from './lib/artifacts.js';
 import {
-  INBOX_ID,
   SNAPSHOT_PRESETS,
   addEmptyLiveEnv,
   addEnv,
@@ -26,9 +25,11 @@ import {
   importSnapshot,
   initStore,
   loadEnvs,
+  moveIntoInbox,
   removeEnv,
   updateEnv,
 } from './lib/store.js';
+import { isPathInside } from './lib/util.js';
 import { LiveManager } from './lib/live.js';
 import { readPreferences, writePreferences } from './lib/prefs.js';
 
@@ -275,6 +276,41 @@ export function apply(ctx) {
         return;
       }
 
+      // Managed inbox: move a .dsh folder into <dataDir>/inbox (source is gone
+      // afterwards), or reveal the inbox folder itself. Inbox contents are
+      // registered as independent entries by store.syncInboxEnvs().
+      if (method === 'POST' && pathname === '/api/inbox/move') {
+        const body = await readBody(req);
+        const source = typeof body.source === 'string' ? body.source.trim() : '';
+        if (source && path.isAbsolute(source)) {
+          // An isolated (live) environment being moved loses its old root:
+          // stop it first so no process keeps writing to the old location.
+          for (const env of loadEnvs(dataDir).environments) {
+            if (env.kind === 'live' && isPathInside(path.resolve(source), env.root)) {
+              manager.stop(env.id);
+            }
+          }
+        }
+        const result = await moveIntoInbox(dataDir, { source, title: body.title });
+        sendJson(res, 200, {
+          ok: true,
+          environment: publicEnv(result.env, manager),
+          moved: result.moved,
+          already: result.already,
+          renamed: result.renamed,
+          relocated: result.relocated,
+          destination: result.destination,
+          movedFrom: result.movedFrom,
+        });
+        return;
+      }
+
+      if (method === 'POST' && (pathname === '/api/inbox/reveal' || pathname === '/api/envs/inbox/reveal')) {
+        revealFolder(path.join(dataDir, 'inbox'));
+        sendJson(res, 200, { ok: true });
+        return;
+      }
+
       const envMatch = /^\/api\/envs\/([^/]+)(?:\/(.*))?$/.exec(pathname);
       if (envMatch) {
         const id = decodeURIComponent(envMatch[1]);
@@ -293,8 +329,8 @@ export function apply(ctx) {
         }
         if (method === 'DELETE' && tail === '') {
           if (env.kind === 'live') manager.stop(id);
-          removeEnv(dataDir, id);
-          sendJson(res, 200, { ok: true });
+          const result = await removeEnv(dataDir, id);
+          sendJson(res, 200, { ok: true, ...result });
           return;
         }
         if (method === 'GET' && tail === 'sessions') {

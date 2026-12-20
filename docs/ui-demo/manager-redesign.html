@@ -1,0 +1,911 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UI Demo · DSH 模拟容器管理页改版</title>
+<style>
+  :root {
+    --bg: #151517;
+    --surface: #232324;
+    --surface-2: #2c2c2e;
+    --surface-3: #353638;
+    --border: rgba(255, 255, 255, 0.06);
+    --border-strong: rgba(255, 255, 255, 0.12);
+    --text: #f9fafb;
+    --muted: #cfd3d6;
+    --faint: #adb2b8;
+    --placeholder: #81858c;
+    --accent: #f9fafb;
+    --accent-soft: rgba(249, 250, 251, 0.08);
+    --primary-fill: #f9fafb;
+    --primary-hover: #cfd3d6;
+    --danger: #f25a5a;
+    --success: #22c55e;
+    --warn: #f59e0b;
+    --hover: rgba(255, 255, 255, 0.08);
+    --active: rgba(255, 255, 255, 0.14);
+    --mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+    --font: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: #101012;
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input { font-family: inherit; }
+  h1, h2, h3, p { margin: 0; }
+  [data-icon] { display: inline-flex; align-items: center; justify-content: center; }
+  .dgc-icon { display: inline-block; flex: none; vertical-align: middle; }
+
+  /* ── demo chrome ─────────────────────────────────────────────────────── */
+  .demo-bar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 10px 22px;
+    background: rgba(16, 16, 18, 0.92);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(10px);
+  }
+  .demo-bar-title { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+  .demo-pill {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #1b1b1c;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+  .demo-bar-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .demo-tip { color: var(--faint); font-size: 12px; }
+  .demo-stage { padding: 26px 24px 90px; }
+  .demo-stage.is-embedded { display: flex; justify-content: center; }
+
+  /* ── manager page ────────────────────────────────────────────────────── */
+  .dgc-manager {
+    width: 100%;
+    max-width: 1060px;
+    margin: 0 auto;
+    padding: 4px 4px 40px;
+    transition: max-width 0.2s ease;
+  }
+  .demo-stage.is-embedded .dgc-manager {
+    max-width: 720px;
+    padding: 22px 24px 26px;
+    border: 1px solid var(--border-strong);
+    border-radius: 18px;
+    background: #1b1b1c;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
+  }
+
+  .dgc-manager-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .dgc-brand { display: flex; align-items: center; gap: 12px; flex: 1 1 280px; min-width: 0; }
+  .dgc-brand > div:last-child { min-width: 0; }
+  .dgc-brand-icon {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    flex: none;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .dgc-brand h1 { font-size: 22px; font-weight: 650; line-height: 1.25; letter-spacing: -0.01em; }
+  .dgc-brand p { margin-top: 4px; max-width: 760px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+  .demo-stage.is-embedded .dgc-brand h1 { font-size: 19px; }
+  .demo-stage.is-embedded .dgc-brand-icon { width: 36px; height: 36px; border-radius: 10px; }
+  .dgc-manager-head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .dgc-btn.embed-only { display: none; }
+  .demo-stage.is-embedded .dgc-btn.embed-only { display: inline-flex; }
+
+  /* ── buttons ─────────────────────────────────────────────────────────── */
+  .dgc-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 34px;
+    padding: 6px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.35;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+  }
+  .dgc-btn:hover { background: var(--hover); }
+  .dgc-btn-primary { background: var(--primary-fill); border-color: var(--primary-fill); color: #1b1b1c; font-weight: 600; }
+  .dgc-btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+  .dgc-btn-ghost { background: transparent; border-color: transparent; color: var(--muted); }
+  .dgc-btn-ghost:hover { background: var(--hover); color: var(--text); }
+  .dgc-btn-sm { min-height: 28px; padding: 3px 9px; font-size: 12px; gap: 5px; }
+  .dgc-iconbtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    flex: none;
+  }
+  .dgc-iconbtn:hover { background: var(--hover); color: var(--text); }
+
+  /* ── segmented control ───────────────────────────────────────────────── */
+  .dgc-segment {
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface-2);
+  }
+  .dgc-segment > button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 28px;
+    padding: 4px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.3;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .dgc-segment > button:hover { color: var(--text); }
+  .dgc-segment > button.is-selected {
+    background: var(--surface);
+    color: var(--text);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  }
+
+  /* ── cards / prefs ───────────────────────────────────────────────────── */
+  .dgc-card {
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface);
+  }
+  .dgc-prefs-bar { margin-bottom: 12px; padding: 10px 14px; }
+  .dgc-prefs-inline { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .dgc-prefs-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .dgc-prefs-label .dgc-icon { color: var(--muted); }
+  .dgc-prefs-hint { color: var(--muted); font-size: 12px; line-height: 1.45; min-width: 0; }
+
+  /* ── compose (add / import) ──────────────────────────────────────────── */
+  .dgc-compose { margin-bottom: 20px; padding: 12px 14px 14px; }
+  .dgc-compose-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .dgc-compose-note { color: var(--faint); font-size: 12px; line-height: 1.45; }
+  .dgc-tab-panel[hidden] { display: none; }
+
+  .dgc-dropzone {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 15px 16px;
+    border: 1px dashed var(--border-strong);
+    border-radius: 12px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.028), rgba(255, 255, 255, 0));
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+  .dgc-dropzone.is-over { border-color: var(--text); background: var(--accent-soft); }
+  .dgc-dropzone-icon {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    flex: none;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    background: var(--surface-2);
+    color: var(--text);
+  }
+  .dgc-dropzone-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 200px; }
+  .dgc-dropzone-text strong { font-size: 13.5px; font-weight: 600; line-height: 1.4; }
+  .dgc-dropzone-text span { color: var(--muted); font-size: 12px; line-height: 1.45; }
+  .dgc-inbox-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+  .dgc-path-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 220px;
+    padding: 3px 3px 3px 10px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--surface-2);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    overflow: hidden;
+  }
+  .dgc-path-box code {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text);
+    font-family: inherit;
+  }
+  .dgc-inbox-count { color: var(--faint); font-size: 12px; white-space: nowrap; }
+
+  .dgc-form-row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+  .dgc-form-row + .dgc-form-row { margin-top: 12px; }
+  .dgc-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .dgc-field.grow { flex: 1; min-width: 220px; }
+  .dgc-field.title-field { flex: 0 1 210px; width: 210px; }
+  .dgc-field-label { color: var(--muted); font-size: 12px; font-weight: 600; line-height: 1.4; }
+  .dgc-inline-field { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .dgc-inline-field > .dgc-input { flex: 1; min-width: 0; }
+  .dgc-input {
+    width: 100%;
+    min-height: 34px;
+    padding: 6px 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.45;
+    outline: none;
+  }
+  .dgc-input::placeholder { color: var(--placeholder); }
+  .dgc-input:focus { border-color: var(--text); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .dgc-row-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .dgc-row-foot .dgc-hint { flex: 1; min-width: 160px; }
+  .dgc-row-foot .dgc-btn { margin-left: auto; }
+  .dgc-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .dgc-check-row { display: inline-flex; align-items: center; gap: 7px; color: var(--text); font-size: 12.5px; cursor: pointer; }
+  .dgc-check-row input { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); }
+
+  /* ── env list ────────────────────────────────────────────────────────── */
+  .dgc-section-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; }
+  .dgc-section-head h2 { font-size: 15px; font-weight: 600; line-height: 1.4; }
+  .dgc-section-count {
+    padding: 0 7px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.6;
+  }
+  .dgc-section-sub { margin-left: auto; color: var(--faint); font-size: 12px; }
+  .dgc-env-list { display: flex; flex-direction: column; gap: 10px; }
+  .dgc-env-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 13px 15px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface);
+  }
+  .dgc-env-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .dgc-env-title-wrap { display: flex; align-items: flex-start; gap: 10px; flex: 1; min-width: 0; }
+  .dgc-env-icon {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    flex: none;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface-2);
+    color: var(--text);
+  }
+  .dgc-env-title-block { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .dgc-env-title { font-size: 15px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+  .dgc-env-badges { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .dgc-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 7px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+  .dgc-badge-inbox { color: var(--text); }
+  .dgc-badge-snapshot { color: var(--warn); border-color: rgba(245, 158, 11, 0.25); background: rgba(245, 158, 11, 0.08); }
+  .dgc-badge-live { color: var(--text); }
+  .dgc-badge-neutral { color: var(--muted); }
+  .dgc-badge-danger { color: var(--danger); border-color: rgba(242, 90, 90, 0.28); background: rgba(242, 90, 90, 0.08); }
+  .dgc-env-actions-top { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .dgc-env-path {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+    padding: 2px 0;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    text-align: left;
+  }
+  .dgc-env-path > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dgc-env-path > span[data-icon] { flex: none; overflow: visible; }
+  .dgc-env-stats { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; color: var(--muted); font-size: 12px; line-height: 1.5; }
+  .dgc-env-stat { display: inline-flex; align-items: baseline; gap: 4px; }
+  .dgc-env-stat strong { color: var(--text); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .dgc-env-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+
+  /* ── toast + drop overlay ────────────────────────────────────────────── */
+  .demo-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    z-index: 5000;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: min(560px, calc(100vw - 40px));
+    padding: 10px 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.45;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+    transform: translate(-50%, 12px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  .demo-toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+
+  .demo-drop-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 4000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(16, 16, 18, 0.72);
+    backdrop-filter: blur(3px);
+  }
+  .demo-drop-overlay.is-visible { display: flex; }
+  .demo-drop-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 30px 44px;
+    border: 1.5px dashed var(--text);
+    border-radius: 18px;
+    background: var(--surface);
+    text-align: center;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
+  }
+  .demo-drop-card strong { font-size: 16px; font-weight: 600; }
+  .demo-drop-card span { color: var(--muted); font-size: 12.5px; }
+
+  @media (max-width: 720px) {
+    .demo-stage { padding: 16px 12px 80px; }
+    .dgc-field.title-field { flex: 1 1 100%; width: 100%; }
+    .dgc-section-sub { margin-left: 0; flex-basis: 100%; }
+  }
+</style>
+</head>
+<body>
+  <div class="demo-bar">
+    <div class="demo-bar-title">
+      <span class="demo-pill">UI DEMO</span>
+      <span>DSH 模拟容器 · 管理页（环境列表以上区域）改版预览</span>
+    </div>
+    <div class="demo-bar-actions">
+      <span class="demo-tip">试试：切换标签 / 入口档位，或把文件拖进页面</span>
+      <div class="dgc-segment" id="modeSwitch" role="group" aria-label="预览宽度">
+        <button type="button" class="is-selected" data-mode="page">主页面</button>
+        <button type="button" data-mode="embedded">设置页内嵌</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="demo-stage" id="stage">
+    <div class="dgc-manager">
+      <header class="dgc-manager-head">
+        <div class="dgc-brand">
+          <div class="dgc-brand-icon"><span data-icon="container" data-size="22"></span></div>
+          <div>
+            <h1>DSH 模拟容器</h1>
+            <p>隔离查看其他设备的 DSH，并管理独立的 .dsh 环境与快照。</p>
+          </div>
+        </div>
+        <div class="dgc-manager-head-actions">
+          <button type="button" class="dgc-btn"><span data-icon="refresh"></span><span>刷新</span></button>
+          <button type="button" class="dgc-btn dgc-btn-primary"><span data-icon="plus"></span><span>新建空环境</span></button>
+          <button type="button" class="dgc-btn dgc-btn-ghost embed-only"><span data-icon="close"></span><span>关闭</span></button>
+        </div>
+      </header>
+
+      <section class="dgc-card dgc-prefs-bar" aria-label="入口位置">
+        <div class="dgc-prefs-inline">
+          <span class="dgc-prefs-label"><span data-icon="settings" data-size="15"></span><span>入口位置</span></span>
+          <div class="dgc-segment" id="placement" role="radiogroup" aria-label="入口位置">
+            <button type="button" role="radio" data-mode="sidebar" aria-checked="false">仅侧边栏</button>
+            <button type="button" role="radio" data-mode="settings" aria-checked="false">仅设置页</button>
+            <button type="button" role="radio" data-mode="both" class="is-selected" aria-checked="true">全都要</button>
+          </div>
+          <span class="dgc-prefs-hint" id="placementHint">侧边栏和设置页都显示入口（默认）。</span>
+        </div>
+      </section>
+
+      <section class="dgc-card dgc-compose" aria-label="添加与导入">
+        <div class="dgc-compose-head">
+          <div class="dgc-segment" id="composeTabs" role="tablist" aria-label="添加方式">
+            <button type="button" role="tab" data-tab="inbox" class="is-selected" aria-selected="true"><span data-icon="down" data-size="14"></span><span>收件箱</span></button>
+            <button type="button" role="tab" data-tab="reference" aria-selected="false"><span data-icon="folder" data-size="14"></span><span>引用目录</span></button>
+            <button type="button" role="tab" data-tab="import" aria-selected="false"><span data-icon="camera" data-size="14"></span><span>导入快照</span></button>
+          </div>
+          <span class="dgc-compose-note">收件箱里的每个 .dsh 文件夹会各自出现在下方列表</span>
+        </div>
+
+        <!-- 收件箱：移入统一管理 -->
+        <div class="dgc-tab-panel" data-panel="inbox">
+          <div class="dgc-dropzone" id="dropzone">
+            <div class="dgc-dropzone-icon"><span data-icon="down" data-size="18"></span></div>
+            <div class="dgc-dropzone-text">
+              <strong>把 .dsh 文件夹拖到这里</strong>
+              <span>文件夹会移入收件箱统一管理，原位置不再保留</span>
+            </div>
+            <button type="button" class="dgc-btn" id="pickInbox"><span data-icon="folder"></span><span>选择文件夹</span></button>
+          </div>
+          <div class="dgc-inbox-meta">
+            <div class="dgc-path-box">
+              <span data-icon="folder" data-size="14"></span>
+              <code>C:\Users\ZERO\.dsh\dsh-gui-container\inbox</code>
+              <button type="button" class="dgc-iconbtn" title="复制路径" aria-label="复制路径"><span data-icon="copy" data-size="14"></span></button>
+            </div>
+            <button type="button" class="dgc-btn dgc-btn-ghost"><span data-icon="folder"></span><span>打开收件箱</span></button>
+            <span class="dgc-inbox-count" id="inboxCount">当前 1 项</span>
+          </div>
+        </div>
+
+        <!-- 引用目录：只读引用 / 隔离环境（原位保留） -->
+        <div class="dgc-tab-panel" data-panel="reference" hidden>
+          <div class="dgc-form-row">
+            <div class="dgc-field grow">
+              <label class="dgc-field-label" for="demo-ref-root">数据目录</label>
+              <div class="dgc-inline-field">
+                <input id="demo-ref-root" class="dgc-input" type="text" placeholder="例如 D:\backup\.dsh 或 D:\backup\完整迁移包">
+                <button type="button" class="dgc-btn"><span data-icon="folder"></span><span>选择文件夹</span></button>
+              </div>
+            </div>
+            <div class="dgc-field title-field">
+              <label class="dgc-field-label" for="demo-ref-title">显示标题（可选）</label>
+              <input id="demo-ref-title" class="dgc-input" type="text" placeholder="例如 另一台电脑">
+            </div>
+          </div>
+          <div class="dgc-form-row">
+            <div class="dgc-field">
+              <span class="dgc-field-label">方式</span>
+              <div class="dgc-segment" id="addMode">
+                <button type="button" class="is-selected">只读引用</button>
+                <button type="button">隔离环境 (live)</button>
+              </div>
+            </div>
+            <span class="dgc-hint"><span data-icon="lock" data-size="13"></span><span>只索引，不改原文件；原位置保留。</span></span>
+            <button type="button" class="dgc-btn dgc-btn-primary"><span data-icon="plus"></span><span>添加到列表</span></button>
+          </div>
+        </div>
+
+        <!-- 导入快照：文件夹 / .zip -->
+        <div class="dgc-tab-panel" data-panel="import" hidden>
+          <div class="dgc-form-row">
+            <div class="dgc-field grow">
+              <label class="dgc-field-label" for="demo-import-source">来源路径（文件夹或 .zip）</label>
+              <div class="dgc-inline-field">
+                <input id="demo-import-source" class="dgc-input" type="text" placeholder="例如 D:\backup\dsh-full-backup.zip">
+                <button type="button" class="dgc-btn"><span data-icon="folder"></span><span>选择文件夹</span></button>
+              </div>
+            </div>
+            <div class="dgc-field title-field">
+              <label class="dgc-field-label" for="demo-import-title">快照标题（可选）</label>
+              <input id="demo-import-title" class="dgc-input" type="text" placeholder="留空则用来源名称">
+            </div>
+          </div>
+          <div class="dgc-form-row">
+            <label class="dgc-check-row" for="demo-import-cred">
+              <input id="demo-import-cred" type="checkbox">
+              <span>包含凭据（.credentials*）</span>
+            </label>
+            <span class="dgc-hint"><span data-icon="lock" data-size="13"></span><span>默认不导入凭据；导入后复制到快照库，原位置保留。</span></span>
+            <button type="button" class="dgc-btn dgc-btn-primary"><span data-icon="down"></span><span>导入快照</span></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="dgc-env-section">
+        <div class="dgc-section-head">
+          <h2>环境列表</h2>
+          <span class="dgc-section-count" id="envCount">3</span>
+          <span class="dgc-section-sub">不再有汇总的「收件箱」条目</span>
+        </div>
+        <div class="dgc-env-list" id="envList">
+          <!-- 只读引用 -->
+          <article class="dgc-env-card">
+            <div class="dgc-env-head">
+              <div class="dgc-env-title-wrap">
+                <div class="dgc-env-icon"><span data-icon="container" data-size="18"></span></div>
+                <div class="dgc-env-title-block">
+                  <h3 class="dgc-env-title">完整迁移包</h3>
+                  <div class="dgc-env-badges">
+                    <span class="dgc-badge">只读引用</span>
+                    <span class="dgc-badge"><span data-icon="lock" data-size="11"></span>只读</span>
+                  </div>
+                </div>
+              </div>
+              <div class="dgc-env-actions-top">
+                <button type="button" class="dgc-btn dgc-btn-ghost dgc-btn-sm"><span data-icon="edit" data-size="14"></span><span>改标题</span></button>
+                <button type="button" class="dgc-btn dgc-btn-ghost dgc-btn-sm"><span data-icon="trash" data-size="14"></span><span>移出列表</span></button>
+              </div>
+            </div>
+            <button type="button" class="dgc-env-path">
+              <span data-icon="folder" data-size="13"></span>
+              <span>D:\大肥鱼和虚拟机\虚拟机dsh会话记录\dsh迁移文件夹\完整迁移包</span>
+              <span data-icon="copy" data-size="12"></span>
+            </button>
+            <div class="dgc-env-stats">
+              <span class="dgc-env-stat"><strong>124</strong><span>会话</span></span>
+              <span class="dgc-env-stat"><strong>10</strong><span>启用插件</span></span>
+              <span class="dgc-env-stat"><strong>3</strong><span>技能</span></span>
+              <span class="dgc-env-stat"><strong>1</strong><span>工作区</span></span>
+            </div>
+            <div class="dgc-env-actions">
+              <button type="button" class="dgc-btn dgc-btn-primary"><span data-icon="chat"></span><span>只读查看</span></button>
+              <button type="button" class="dgc-btn"><span data-icon="camera"></span><span>保存快照</span></button>
+              <button type="button" class="dgc-btn dgc-btn-ghost"><span data-icon="folder"></span><span>打开文件夹</span></button>
+            </div>
+          </article>
+
+          <!-- 收件箱条目（独立显示） -->
+          <article class="dgc-env-card" data-env-id="demo-inbox-1">
+            <div class="dgc-env-head">
+              <div class="dgc-env-title-wrap">
+                <div class="dgc-env-icon"><span data-icon="down" data-size="18"></span></div>
+                <div class="dgc-env-title-block">
+                  <h3 class="dgc-env-title">旧笔记本.dsh</h3>
+                  <div class="dgc-env-badges">
+                    <span class="dgc-badge dgc-badge-inbox">收件箱</span>
+                    <span class="dgc-badge"><span data-icon="lock" data-size="11"></span>只读</span>
+                  </div>
+                </div>
+              </div>
+              <div class="dgc-env-actions-top">
+                <button type="button" class="dgc-btn dgc-btn-ghost dgc-btn-sm"><span data-icon="edit" data-size="14"></span><span>改标题</span></button>
+                <button type="button" class="dgc-btn dgc-btn-ghost dgc-btn-sm"><span data-icon="trash" data-size="14"></span><span>移出列表</span></button>
+              </div>
+            </div>
+            <button type="button" class="dgc-env-path">
+              <span data-icon="folder" data-size="13"></span>
+              <span>C:\Users\ZERO\.dsh\dsh-gui-container\inbox\旧笔记本.dsh</span>
+              <span data-icon="copy" data-size="12"></span>
+            </button>
+            <div class="dgc-env-stats">
+              <span class="dgc-env-stat"><strong>38</strong><span>会话</span></span>
+              <span class="dgc-env-stat"><strong>6</strong><span>启用插件</span></span>
+              <span class="dgc-env-stat"><strong>2</strong><span>技能</span></span>
+              <span class="dgc-env-stat"><strong>1</strong><span>工作区</span></span>
+            </div>
+            <div class="dgc-env-actions">
+              <button type="button" class="dgc-btn dgc-btn-primary"><span data-icon="chat"></span><span>只读查看</span></button>
+              <button type="button" class="dgc-btn"><span data-icon="camera"></span><span>保存快照</span></button>
+              <button type="button" class="dgc-btn dgc-btn-ghost"><span data-icon="folder"></span><span>打开文件夹</span></button>
+            </div>
+          </article>
+
+          <!-- live -->
+          <article class="dgc-env-card">
+            <div class="dgc-env-head">
+              <div class="dgc-env-title-wrap">
+                <div class="dgc-env-icon"><span data-icon="play" data-size="18"></span></div>
+                <div class="dgc-env-title-block">
+                  <h3 class="dgc-env-title">新环境</h3>
+                  <div class="dgc-env-badges">
+                    <span class="dgc-badge">隔离环境</span>
+                    <span class="dgc-badge">未运行</span>
+                  </div>
+                </div>
+              </div>
+              <div class="dgc-env-actions-top">
+                <button type="button" class="dgc-btn dgc-btn-ghost dgc-btn-sm"><span data-icon="edit" data-size="14"></span><span>改标题</span></button>
+                <button type="button" class="dgc-btn dgc-btn-ghost dgc-btn-sm"><span data-icon="trash" data-size="14"></span><span>移出列表</span></button>
+              </div>
+            </div>
+            <button type="button" class="dgc-env-path">
+              <span data-icon="folder" data-size="13"></span>
+              <span>C:\Users\ZERO\.dsh\dsh-gui-container\homes\live-mxuic0ko-eu78rk</span>
+              <span data-icon="copy" data-size="12"></span>
+            </button>
+            <div class="dgc-env-stats">
+              <span class="dgc-env-stat"><strong>1</strong><span>会话</span></span>
+              <span class="dgc-env-stat"><strong>2</strong><span>启用插件</span></span>
+              <span class="dgc-env-stat"><strong>0</strong><span>技能</span></span>
+              <span class="dgc-env-stat"><strong>1</strong><span>工作区</span></span>
+            </div>
+            <div class="dgc-env-actions">
+              <button type="button" class="dgc-btn"><span data-icon="chat"></span><span>只读查看</span></button>
+              <button type="button" class="dgc-btn dgc-btn-primary"><span data-icon="play"></span><span>启动并打开</span></button>
+              <button type="button" class="dgc-btn"><span data-icon="camera"></span><span>保存快照</span></button>
+              <button type="button" class="dgc-btn dgc-btn-ghost"><span data-icon="folder"></span><span>打开文件夹</span></button>
+            </div>
+          </article>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <template id="inboxCardTemplate">
+    <article class="dgc-env-card" data-env-id="demo-inbox-2">
+      <div class="dgc-env-head">
+        <div class="dgc-env-title-wrap">
+          <div class="dgc-env-icon"><span data-icon="down" data-size="18"></span></div>
+          <div class="dgc-env-title-block">
+            <h3 class="dgc-env-title">另一台电脑.dsh</h3>
+            <div class="dgc-env-badges">
+              <span class="dgc-badge dgc-badge-inbox">收件箱</span>
+              <span class="dgc-badge"><span data-icon="lock" data-size="11"></span>只读</span>
+            </div>
+          </div>
+        </div>
+        <div class="dgc-env-actions-top">
+          <button type="button" class="dgc-btn dgc-btn-ghost dgc-btn-sm"><span data-icon="edit" data-size="14"></span><span>改标题</span></button>
+          <button type="button" class="dgc-btn dgc-btn-ghost dgc-btn-sm"><span data-icon="trash" data-size="14"></span><span>移出列表</span></button>
+        </div>
+      </div>
+      <button type="button" class="dgc-env-path">
+        <span data-icon="folder" data-size="13"></span>
+        <span>C:\Users\ZERO\.dsh\dsh-gui-container\inbox\另一台电脑.dsh</span>
+        <span data-icon="copy" data-size="12"></span>
+      </button>
+      <div class="dgc-env-stats">
+        <span class="dgc-env-stat"><strong>52</strong><span>会话</span></span>
+        <span class="dgc-env-stat"><strong>8</strong><span>启用插件</span></span>
+        <span class="dgc-env-stat"><strong>4</strong><span>技能</span></span>
+        <span class="dgc-env-stat"><strong>2</strong><span>工作区</span></span>
+      </div>
+      <div class="dgc-env-actions">
+        <button type="button" class="dgc-btn dgc-btn-primary"><span data-icon="chat"></span><span>只读查看</span></button>
+        <button type="button" class="dgc-btn"><span data-icon="camera"></span><span>保存快照</span></button>
+        <button type="button" class="dgc-btn dgc-btn-ghost"><span data-icon="folder"></span><span>打开文件夹</span></button>
+      </div>
+    </article>
+  </template>
+
+  <div class="demo-toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="demo-drop-overlay" id="dropOverlay">
+    <div class="demo-drop-card">
+      <span data-icon="down" data-size="26"></span>
+      <strong>松开，移入收件箱</strong>
+      <span>文件夹会移动到收件箱统一管理，原位置不再保留</span>
+    </div>
+  </div>
+
+<script>
+  const ICONS = {
+    container: '<rect x="4" y="5" width="16" height="4.2" rx="1.4"/><rect x="4" y="10.4" width="16" height="4.2" rx="1.4"/><rect x="4" y="15.8" width="16" height="4.2" rx="1.4"/><circle cx="7.2" cy="7.1" r="0.65" fill="currentColor" stroke="none"/><circle cx="7.2" cy="12.5" r="0.65" fill="currentColor" stroke="none"/><circle cx="7.2" cy="17.9" r="0.65" fill="currentColor" stroke="none"/>',
+    refresh: '<path d="M20 11a8 8 0 0 0-14.6-3.8L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14.6 3.8L20 15"/><path d="M20 20v-5h-5"/>',
+    plus: '<path d="M12 5v14"/><path d="M5 12h14"/>',
+    close: '<path d="M6 6l12 12M18 6 6 18"/>',
+    settings: '<circle cx="12" cy="12" r="3.2"/><path d="M12 3.5v2.2M12 18.3v2.2M4.9 7.7l1.9 1.1M17.2 15.2l1.9 1.1M4.9 16.3l1.9-1.1M17.2 8.8l1.9-1.1M3.5 12h2.2M18.3 12h2.2"/>',
+    folder: '<path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z"/>',
+    copy: '<rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6.5A1.5 1.5 0 0 0 14.5 5h-9A1.5 1.5 0 0 0 4 6.5v9A1.5 1.5 0 0 0 5.5 17H8"/>',
+    down: '<path d="M12 4v15"/><path d="m6.5 13.5 5.5 5.5 5.5-5.5"/>',
+    lock: '<rect x="5" y="10" width="14" height="9.5" rx="2"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/>',
+    play: '<path d="M8 5.5v13l10.5-6.5z"/>',
+    camera: '<path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2L9 5h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.2"/>',
+    chat: '<path d="M4 5.5h16v11H10l-4.5 3v-3H4z"/>',
+    trash: '<path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="m6 7 .8 12h10.4L18 7"/><path d="M10 11v5M14 11v5"/>',
+    edit: '<path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m13.5 6.5 3 3"/>',
+    info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.7" r="0.9" fill="currentColor" stroke="none"/>',
+  };
+
+  function iconSvg(name, size) {
+    return '<svg class="dgc-icon" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || ICONS.container) + '</svg>';
+  }
+  function hydrateIcons(root) {
+    (root || document).querySelectorAll('[data-icon]').forEach(function (el) {
+      el.innerHTML = iconSvg(el.dataset.icon, Number(el.dataset.size) || 16);
+    });
+  }
+  hydrateIcons();
+
+  const toast = document.getElementById('toast');
+  let toastTimer = null;
+  function showToast(message) {
+    toast.innerHTML = iconSvg('info', 15) + '<span>' + message + '</span>';
+    toast.classList.add('is-visible');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove('is-visible'); }, 3600);
+  }
+
+  // Demo chrome: page / embedded width.
+  document.getElementById('modeSwitch').addEventListener('click', function (event) {
+    const btn = event.target.closest('button[data-mode]');
+    if (!btn) return;
+    this.querySelectorAll('button').forEach(function (b) { b.classList.toggle('is-selected', b === btn); });
+    document.getElementById('stage').classList.toggle('is-embedded', btn.dataset.mode === 'embedded');
+  });
+
+  // 入口位置 segmented control.
+  const placementHints = {
+    sidebar: '只在侧边栏显示「用户切换」和「DSH 模拟容器」，设置页中不显示。',
+    settings: '隐藏侧边栏入口，只在「设置 → DSH 模拟容器」中显示。',
+    both: '侧边栏和设置页都显示入口（默认）。',
+  };
+  document.getElementById('placement').addEventListener('click', function (event) {
+    const btn = event.target.closest('button[data-mode]');
+    if (!btn) return;
+    this.querySelectorAll('button').forEach(function (b) {
+      const on = b === btn;
+      b.classList.toggle('is-selected', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    document.getElementById('placementHint').textContent = placementHints[btn.dataset.mode];
+  });
+
+  // Tabs: 收件箱 / 引用目录 / 导入快照.
+  document.getElementById('composeTabs').addEventListener('click', function (event) {
+    const btn = event.target.closest('button[data-tab]');
+    if (!btn) return;
+    this.querySelectorAll('button').forEach(function (b) {
+      const on = b === btn;
+      b.classList.toggle('is-selected', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    document.querySelectorAll('.dgc-tab-panel').forEach(function (panel) {
+      panel.hidden = panel.dataset.panel !== btn.dataset.tab;
+    });
+  });
+
+  // Mode segment inside "引用目录".
+  document.getElementById('addMode').addEventListener('click', function (event) {
+    const btn = event.target.closest('button');
+    if (!btn) return;
+    this.querySelectorAll('button').forEach(function (b) { b.classList.toggle('is-selected', b === btn); });
+  });
+
+  // Demo: simulate moving another .dsh into the inbox.
+  let added = false;
+  function simulateInboxMove() {
+    if (added) {
+      showToast('（演示）收件箱里的 .dsh 文件夹会各自独立显示在下方列表');
+      return;
+    }
+    added = true;
+    const list = document.getElementById('envList');
+    const node = document.getElementById('inboxCardTemplate').content.cloneNode(true);
+    list.appendChild(node);
+    hydrateIcons(list);
+    document.getElementById('envCount').textContent = String(list.children.length);
+    document.getElementById('inboxCount').textContent = '当前 2 项';
+    const tabs = document.getElementById('composeTabs');
+    const inboxTab = tabs.querySelector('[data-tab="inbox"]');
+    if (inboxTab) inboxTab.click();
+    showToast('已移入收件箱：另一台电脑.dsh（原位置已移除）');
+    const card = list.querySelector('[data-env-id="demo-inbox-2"]');
+    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  document.getElementById('pickInbox').addEventListener('click', simulateInboxMove);
+
+  // Demo: drag over the page → drop to simulate the move into inbox.
+  // URL hash (#view=embedded&tab=reference) is only for previewing screenshots.
+  (function applyHashPreview() {
+    const params = new URLSearchParams(location.hash.replace(/^#/, ''));
+    if (params.get('view') === 'embedded') {
+      document.querySelector('#modeSwitch [data-mode="embedded"]').click();
+    }
+    const tab = params.get('tab');
+    if (tab) {
+      const target = document.querySelector('#composeTabs [data-tab="' + tab + '"]');
+      if (target) target.click();
+    }
+  })();
+  const overlay = document.getElementById('dropOverlay');
+  const dropzone = document.getElementById('dropzone');
+  let dragDepth = 0;
+  function hasFiles(event) {
+    const types = event.dataTransfer && event.dataTransfer.types;
+    return Boolean(types && Array.prototype.indexOf.call(types, 'Files') !== -1);
+  }
+  window.addEventListener('dragenter', function (event) {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    dragDepth += 1;
+    overlay.classList.add('is-visible');
+    dropzone.classList.add('is-over');
+  });
+  window.addEventListener('dragover', function (event) {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+  });
+  window.addEventListener('dragleave', function (event) {
+    if (!hasFiles(event)) return;
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) {
+      overlay.classList.remove('is-visible');
+      dropzone.classList.remove('is-over');
+    }
+  });
+  window.addEventListener('drop', function (event) {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    dragDepth = 0;
+    overlay.classList.remove('is-visible');
+    dropzone.classList.remove('is-over');
+    simulateInboxMove();
+  });
+</script>
+</body>
+</html>

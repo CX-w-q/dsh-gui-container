@@ -300,7 +300,7 @@ function EnvCard({ env, refreshKey, onChanged, onRefreshKey }) {
     setConfirmRemove(false);
     try {
       await apiRequest(`/api/envs/${encodeURIComponent(env.id)}`, { method: 'DELETE' });
-      notify(t('manager.removed'));
+      notify(isInbox ? t('manager.removedInbox') : t('manager.removed'));
       await onChanged();
     } catch (error) {
       notify(error.message);
@@ -377,7 +377,6 @@ function EnvCard({ env, refreshKey, onChanged, onRefreshKey }) {
             env.preset
               ? h(Badge, { tone: 'neutral' }, env.preset === 'imported' ? t('zip.preset.imported') : env.preset)
               : null,
-            isInbox ? h(Badge, { tone: 'neutral' }, t('manager.inbox.title')) : null,
           ),
         ),
       ),
@@ -392,10 +391,15 @@ function EnvCard({ env, refreshKey, onChanged, onRefreshKey }) {
             variant: confirmRemove ? 'danger' : 'ghost',
             icon: 'trash',
             onClick: remove,
-            disabled: isInbox,
-            title: isInbox ? undefined : t('manager.removeHint'),
+            title: isInbox ? t('manager.removeInboxHint') : t('manager.removeHint'),
           },
-          confirmRemove ? t('common.confirmRemove') : t('common.remove'),
+          confirmRemove
+            ? isInbox
+              ? t('manager.confirmRemoveInbox')
+              : t('common.confirmRemove')
+            : isInbox
+              ? t('manager.removeInbox')
+              : t('common.remove'),
         ),
       ),
     ),
@@ -458,6 +462,60 @@ function EnvCard({ env, refreshKey, onChanged, onRefreshKey }) {
   );
 }
 
+function InboxPanel({ moving, dragOver, onPick }) {
+  const state = useStore();
+  const count = (state.envs || []).filter((env) => env.kind === 'inbox').length;
+
+  async function openInbox() {
+    try {
+      await apiRequest('/api/inbox/reveal', { method: 'POST', body: {} });
+    } catch (error) {
+      notify(error.message);
+    }
+  }
+
+  return h(
+    React.Fragment,
+    null,
+    h(
+      'div',
+      { className: `dgc-dropzone ${dragOver ? 'is-over' : ''}`.trim() },
+      h('div', { className: 'dgc-dropzone-icon' }, h(Icon, { name: 'down', size: 18 })),
+      h(
+        'div',
+        { className: 'dgc-dropzone-text' },
+        h('strong', null, t('manager.inbox.dropTitle')),
+        h('span', null, t('manager.inbox.dropHint')),
+      ),
+      h(
+        Button,
+        { variant: 'secondary', icon: 'folder', onClick: onPick, disabled: moving },
+        moving ? t('manager.inbox.moving') : t('manager.inbox.pick'),
+      ),
+    ),
+    h(
+      'div',
+      { className: 'dgc-inbox-meta' },
+      h(
+        'div',
+        { className: 'dgc-path-box' },
+        h(Icon, { name: 'folder', size: 14 }),
+        h('code', null, state.inboxPath || '…'),
+        h(IconButton, {
+          icon: 'copy',
+          label: t('manager.inbox.copyPath'),
+          onClick: async () => {
+            const ok = await copyText(state.inboxPath);
+            notify(ok ? t('toast.copied') : t('toast.copyFailed'));
+          },
+        }),
+      ),
+      h(Button, { variant: 'ghost', icon: 'folder', onClick: openInbox }, t('manager.inbox.open')),
+      h('span', { className: 'dgc-inbox-count' }, t('manager.inbox.count', { n: count })),
+    ),
+  );
+}
+
 function AddEnvForm({ onAdded }) {
   const [root, setRoot] = useState('');
   const [title, setTitle] = useState('');
@@ -497,37 +555,32 @@ function AddEnvForm({ onAdded }) {
 
   return h(
     'form',
-    { className: 'dgc-card dgc-add-card', onSubmit: submit },
+    { className: 'dgc-compose-panel dgc-add-form', onSubmit: submit },
     h(
       'div',
-      { className: 'dgc-card-head' },
-      h('div', null, h('h3', null, t('manager.add.title')), h('p', { className: 'dgc-muted' }, t('manager.add.hint'))),
-    ),
-    h(
-      'div',
-      { className: 'dgc-field' },
-      h('label', { className: 'dgc-field-label', htmlFor: 'dgc-add-root' }, t('manager.add.root')),
+      { className: 'dgc-form-row' },
       h(
         'div',
-        { className: 'dgc-inline-field' },
-        h('input', {
-          id: 'dgc-add-root',
-          type: 'text',
-          className: 'dgc-input',
-          value: root,
-          placeholder: t('manager.add.rootPlaceholder'),
-          onChange: (event) => setRoot(event.target.value),
-          spellCheck: false,
-        }),
-        h(Button, { variant: 'secondary', icon: 'folder', onClick: browse }, t('common.browse')),
+        { className: 'dgc-field dgc-field-grow' },
+        h('label', { className: 'dgc-field-label', htmlFor: 'dgc-add-root' }, t('manager.add.root')),
+        h(
+          'div',
+          { className: 'dgc-inline-field' },
+          h('input', {
+            id: 'dgc-add-root',
+            type: 'text',
+            className: 'dgc-input',
+            value: root,
+            placeholder: t('manager.add.rootPlaceholder'),
+            onChange: (event) => setRoot(event.target.value),
+            spellCheck: false,
+          }),
+          h(Button, { variant: 'secondary', icon: 'folder', onClick: browse }, t('common.browse')),
+        ),
       ),
-    ),
-    h(
-      'div',
-      { className: 'dgc-add-grid' },
       h(
         'div',
-        { className: 'dgc-field' },
+        { className: 'dgc-field dgc-field-title' },
         h('label', { className: 'dgc-field-label', htmlFor: 'dgc-add-title' }, t('manager.add.titleLabel')),
         h('input', {
           id: 'dgc-add-title',
@@ -539,41 +592,59 @@ function AddEnvForm({ onAdded }) {
           onChange: (event) => setTitle(event.target.value),
         }),
       ),
+    ),
+    h(
+      'div',
+      { className: 'dgc-form-row' },
       h(
         'div',
         { className: 'dgc-field' },
-        h('label', { className: 'dgc-field-label' }, t('manager.add.mode')),
+        h('span', { className: 'dgc-field-label' }, t('manager.add.mode')),
         h(
           'div',
           { className: 'dgc-segment', role: 'group', 'aria-label': t('manager.add.mode') },
           h(
             'button',
-            { type: 'button', className: mode === 'reference' ? 'is-selected' : '', onClick: () => setMode('reference'), title: t('manager.add.modeReadonlyHint') },
+            {
+              type: 'button',
+              className: mode === 'reference' ? 'is-selected' : '',
+              onClick: () => setMode('reference'),
+              title: t('manager.add.modeReadonlyHint'),
+            },
             t('manager.add.modeReadonly'),
           ),
           h(
             'button',
-            { type: 'button', className: mode === 'live' ? 'is-selected' : '', onClick: () => setMode('live'), title: t('manager.add.modeLiveHint') },
+            {
+              type: 'button',
+              className: mode === 'live' ? 'is-selected' : '',
+              onClick: () => setMode('live'),
+              title: t('manager.add.modeLiveHint'),
+            },
             t('manager.add.modeLive'),
           ),
         ),
       ),
-    ),
-    h(
-      'div',
-      { className: 'dgc-add-foot' },
-      h('span', { className: 'dgc-hint' }, mode === 'live' ? t('manager.add.modeLiveHint') : t('manager.add.modeReadonlyHint')),
-      h(Button, { variant: 'primary', icon: 'plus', type: 'submit', disabled: busy }, busy ? t('manager.add.working') : t('manager.add.submit')),
+      h(
+        'span',
+        { className: 'dgc-hint' },
+        h(Icon, { name: mode === 'live' ? 'info' : 'lock', size: 13 }),
+        h('span', null, mode === 'live' ? t('manager.add.modeLiveHint') : t('manager.add.modeReadonlyHint')),
+      ),
+      h(
+        Button,
+        { variant: 'primary', icon: 'plus', type: 'submit', disabled: busy },
+        busy ? t('manager.add.working') : t('manager.add.submit'),
+      ),
     ),
     error ? h('div', { className: 'dgc-form-error', role: 'alert' }, error) : null,
   );
 }
 
 /**
- * "导入快照" card: imports a folder or .zip from an absolute path as a new
+ * "导入快照" form: imports a folder or .zip from an absolute path as a new
  * read-only snapshot env. Credentials are excluded by default (opt-in checkbox
- * with a danger hint). Works in the full manager page and the compact
- * embedded settings layout (single-column grid, wrapping source row).
+ * with a danger hint). Rendered inside the shared "添加与导入" card.
  */
 function ImportSnapshotCard({ onImported }) {
   const [source, setSource] = useState('');
@@ -621,49 +692,37 @@ function ImportSnapshotCard({ onImported }) {
 
   return h(
     'form',
-    { className: 'dgc-card dgc-add-card dgc-import-card', onSubmit: submit, 'aria-label': t('zip.import.title') },
+    { className: 'dgc-compose-panel dgc-import-form', onSubmit: submit, 'aria-label': t('zip.import.title') },
     h(
       'div',
-      { className: 'dgc-card-head' },
+      { className: 'dgc-form-row' },
       h(
         'div',
-        { className: 'dgc-import-heading' },
-        h('div', { className: 'dgc-env-icon dgc-inbox-icon' }, h(Icon, { name: 'down', size: 18 })),
+        { className: 'dgc-field dgc-field-grow' },
+        h('label', { className: 'dgc-field-label', htmlFor: 'dgc-import-source' }, t('zip.import.source')),
         h(
           'div',
-          null,
-          h('h3', null, t('zip.import.title')),
-          h('p', { className: 'dgc-muted' }, t('zip.import.hint')),
+          { className: 'dgc-inline-field' },
+          h('input', {
+            id: 'dgc-import-source',
+            type: 'text',
+            className: 'dgc-input',
+            value: source,
+            placeholder: t('zip.import.sourcePlaceholder'),
+            onChange: (event) => setSource(event.target.value),
+            spellCheck: false,
+            autoComplete: 'off',
+          }),
+          h(
+            Button,
+            { variant: 'secondary', icon: 'folder', onClick: browseFolder, title: t('zip.import.browseHint') },
+            t('common.browse'),
+          ),
         ),
       ),
-    ),
-    h(
-      'div',
-      { className: 'dgc-field dgc-import-source-field' },
-      h('label', { className: 'dgc-field-label', htmlFor: 'dgc-import-source' }, t('zip.import.source')),
       h(
         'div',
-        { className: 'dgc-inline-field' },
-        h('input', {
-          id: 'dgc-import-source',
-          type: 'text',
-          className: 'dgc-input',
-          value: source,
-          placeholder: t('zip.import.sourcePlaceholder'),
-          onChange: (event) => setSource(event.target.value),
-          spellCheck: false,
-          autoComplete: 'off',
-        }),
-        h(Button, { variant: 'secondary', icon: 'folder', onClick: browseFolder }, t('common.browse')),
-      ),
-      h('p', { className: 'dgc-hint' }, t('zip.import.browseHint')),
-    ),
-    h(
-      'div',
-      { className: 'dgc-add-grid dgc-import-grid' },
-      h(
-        'div',
-        { className: 'dgc-field' },
+        { className: 'dgc-field dgc-field-title' },
         h('label', { className: 'dgc-field-label', htmlFor: 'dgc-import-title' }, t('zip.import.titleLabel')),
         h('input', {
           id: 'dgc-import-title',
@@ -675,32 +734,74 @@ function ImportSnapshotCard({ onImported }) {
           onChange: (event) => setTitle(event.target.value),
         }),
       ),
-      h(
-        'div',
-        { className: 'dgc-field dgc-import-cred-field' },
-        h(
-          'label',
-          { className: 'dgc-check-row dgc-import-cred-row', htmlFor: 'dgc-import-credentials' },
-          h('input', {
-            id: 'dgc-import-credentials',
-            type: 'checkbox',
-            checked: includeCredentials,
-            onChange: (event) => setIncludeCredentials(event.target.checked),
-          }),
-          h('span', null, t('zip.import.credentials')),
-        ),
-      ),
     ),
-    includeCredentials
-      ? h('p', { className: 'dgc-hint dgc-hint-danger' }, h(Icon, { name: 'warning', size: 14 }), t('zip.import.credentialsHint'))
-      : h('p', { className: 'dgc-hint dgc-import-safe' }, h(Icon, { name: 'lock', size: 14 }), t('zip.import.safeHint')),
     h(
       'div',
-      { className: 'dgc-add-foot' },
-      h('span', { className: 'dgc-hint' }, h(Icon, { name: 'info', size: 14 }), t('zip.import.footHint')),
-      h(Button, { variant: 'primary', icon: 'down', type: 'submit', disabled: busy }, busy ? t('zip.import.working') : t('zip.import.submit')),
+      { className: 'dgc-form-row' },
+      h(
+        'label',
+        { className: 'dgc-check-row', htmlFor: 'dgc-import-credentials' },
+        h('input', {
+          id: 'dgc-import-credentials',
+          type: 'checkbox',
+          checked: includeCredentials,
+          onChange: (event) => setIncludeCredentials(event.target.checked),
+        }),
+        h('span', null, t('zip.import.credentials')),
+      ),
+      h(
+        'span',
+        { className: includeCredentials ? 'dgc-hint dgc-hint-danger' : 'dgc-hint' },
+        h(Icon, { name: includeCredentials ? 'warning' : 'lock', size: 13 }),
+        h('span', null, includeCredentials ? t('zip.import.credentialsHint') : t('zip.import.safeHint')),
+      ),
+      h(
+        Button,
+        { variant: 'primary', icon: 'down', type: 'submit', disabled: busy },
+        busy ? t('zip.import.working') : t('zip.import.submit'),
+      ),
     ),
     error ? h('div', { className: 'dgc-form-error', role: 'alert' }, error) : null,
+  );
+}
+
+function ComposeCard({ tab, onTab, moving, dragOver, onPick, onChanged }) {
+  const tabs = [
+    ['inbox', 'down', 'manager.tab.inbox'],
+    ['reference', 'folder', 'manager.tab.reference'],
+    ['import', 'camera', 'manager.tab.import'],
+  ];
+  return h(
+    'section',
+    { className: 'dgc-card dgc-compose', 'aria-label': t('manager.compose.title') },
+    h(
+      'div',
+      { className: 'dgc-compose-head' },
+      h(
+        'div',
+        { className: 'dgc-segment dgc-compose-tabs', role: 'tablist', 'aria-label': t('manager.compose.title') },
+        tabs.map(([id, icon, labelKey]) =>
+          h(
+            'button',
+            {
+              key: id,
+              type: 'button',
+              role: 'tab',
+              'aria-selected': tab === id ? 'true' : 'false',
+              'data-compose-tab': id,
+              className: tab === id ? 'is-selected' : '',
+              onClick: () => onTab(id),
+            },
+            h(Icon, { name: icon, size: 14 }),
+            h('span', null, t(labelKey)),
+          ),
+        ),
+      ),
+      h('span', { className: 'dgc-compose-note' }, t('manager.compose.note')),
+    ),
+    tab === 'inbox' ? h(InboxPanel, { moving, dragOver, onPick }) : null,
+    tab === 'reference' ? h(AddEnvForm, { onAdded: onChanged }) : null,
+    tab === 'import' ? h(ImportSnapshotCard, { onImported: onChanged }) : null,
   );
 }
 
@@ -708,6 +809,13 @@ function ManagerPage({ embedded = false, close } = {}) {
   const state = useStore();
   const [refreshKey, setRefreshKey] = useState(0);
   const [creating, setCreating] = useState(false);
+  const [tab, setTab] = useState('inbox');
+  const [moving, setMoving] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
+  const rootRef = useRef(null);
+  const movingRef = useRef(false);
+  const dragDepthRef = useRef(0);
+  const movePathsRef = useRef(null);
 
   useEffect(() => {
     refreshEnvs();
@@ -733,13 +841,113 @@ function ManagerPage({ embedded = false, close } = {}) {
     }
   }
 
-  async function openInbox() {
+  /** Move one or more dropped/picked folders into the managed inbox. */
+  async function movePaths(paths) {
+    if (!Array.isArray(paths) || paths.length === 0) return;
+    if (movingRef.current) return;
+    movingRef.current = true;
+    setMoving(true);
+    const moved = [];
+    const failed = [];
     try {
-      await apiRequest('/api/envs/inbox/reveal', { method: 'POST', body: {} });
-    } catch (error) {
-      notify(error.message);
+      for (const source of paths) {
+        try {
+          const data = await apiRequest('/api/inbox/move', { method: 'POST', body: { source } });
+          moved.push(data);
+        } catch (error) {
+          failed.push(`${basename(source)}：${error.message}`);
+        }
+      }
+    } finally {
+      movingRef.current = false;
+      setMoving(false);
+    }
+    if (failed.length) {
+      if (moved.length) {
+        notify(t('manager.inbox.partial', { moved: moved.length, detail: failed.join('；') }));
+      } else {
+        notify(t('manager.inbox.failed', { detail: failed.join('；') }));
+      }
+    } else if (moved.length === 1) {
+      const item = moved[0];
+      const name = item.environment?.title || basename(item.destination || item.movedFrom || '');
+      notify(item.renamed ? t('manager.inbox.movedRenamed', { name }) : t('manager.inbox.moved', { name }));
+    } else if (moved.length > 1) {
+      notify(t('manager.inbox.movedMany', { n: moved.length }));
+    }
+    if (moved.length) {
+      setTab('inbox');
+      await afterChange();
     }
   }
+  movePathsRef.current = movePaths;
+
+  async function pickInboxFolder() {
+    if (movingRef.current) return;
+    const picked = await pickFolder();
+    if (picked) await movePathsRef.current([picked]);
+  }
+
+  // Dragging folders from the OS file manager anywhere onto the manager page
+  // moves them into the inbox (Desktop provides real paths; Web shows a hint).
+  useEffect(() => {
+    const node = rootRef.current;
+    if (!node) return undefined;
+    const hasFiles = (event) => {
+      const dataTransfer = event.dataTransfer;
+      if (!dataTransfer) return false;
+      try {
+        if (dataTransfer.types && Array.prototype.indexOf.call(dataTransfer.types, 'Files') !== -1) return true;
+        if (dataTransfer.files && dataTransfer.files.length > 0) return true;
+      } catch {
+        /* ignore */
+      }
+      return false;
+    };
+    const onDragEnter = (event) => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      dragDepthRef.current += 1;
+      if (dragDepthRef.current === 1) setDragOver(true);
+    };
+    const onDragOver = (event) => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      try {
+        event.dataTransfer.dropEffect = 'move';
+      } catch {
+        /* ignore */
+      }
+    };
+    const onDragLeave = (event) => {
+      if (!hasFiles(event)) return;
+      dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+      if (dragDepthRef.current === 0) setDragOver(false);
+    };
+    const onDrop = (event) => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      dragDepthRef.current = 0;
+      setDragOver(false);
+      const paths = draggedFolderPaths(event.dataTransfer);
+      if (!paths.length) {
+        notify(t('manager.inbox.moveUnsupported'));
+        return;
+      }
+      movePathsRef.current?.(paths);
+    };
+    node.addEventListener('dragenter', onDragEnter);
+    node.addEventListener('dragover', onDragOver);
+    node.addEventListener('dragleave', onDragLeave);
+    node.addEventListener('drop', onDrop);
+    return () => {
+      node.removeEventListener('dragenter', onDragEnter);
+      node.removeEventListener('dragover', onDragOver);
+      node.removeEventListener('dragleave', onDragLeave);
+      node.removeEventListener('drop', onDrop);
+    };
+  }, []);
 
   const envs = state.envs || [];
 
@@ -761,124 +969,95 @@ function ManagerPage({ embedded = false, close } = {}) {
       : null,
   );
 
-  // Inside the real DSH Settings modal the section gets a compact header so
-  // the modal's own nav/header stays the visual frame; the main panel keeps
-  // the full-page brand header.
-  const header = embedded
-    ? h(
-        'header',
-        { className: 'dgc-embed-head' },
-        h(
-          'div',
-          { className: 'dgc-embed-heading' },
-          h('div', { className: 'dgc-embed-icon' }, h(Icon, { name: 'container', size: 18 })),
-          h(
-            'div',
-            { className: 'dgc-embed-heading-text' },
-            h('h2', { className: 'dgc-embed-title' }, t('app.title')),
-            h('p', { className: 'dgc-muted dgc-embed-subtitle' }, t('app.subtitle')),
-          ),
-        ),
-        headerActions,
-      )
-    : h(
-        'header',
-        { className: 'dgc-manager-head' },
-        h(
-          'div',
-          { className: 'dgc-brand' },
-          h('div', { className: 'dgc-brand-icon' }, h(Icon, { name: 'container', size: 24 })),
-          h(
-            'div',
-            null,
-            h('h1', null, t('app.title')),
-            h('p', { className: 'dgc-muted' }, t('app.subtitle')),
-          ),
-        ),
-        headerActions,
-      );
+  // Inside the real DSH settings modal the section keeps the same header, with
+  // the modal's own frame as the visual shell; the main panel adds the brand
+  // header at the top of a max-width column.
+  const header = h(
+    'header',
+    { className: 'dgc-manager-head' },
+    h(
+      'div',
+      { className: 'dgc-brand' },
+      h('div', { className: 'dgc-brand-icon' }, h(Icon, { name: 'container', size: embedded ? 20 : 22 })),
+      h('div', null, h('h1', null, t('app.title')), h('p', { className: 'dgc-muted' }, t('app.subtitle'))),
+    ),
+    headerActions,
+  );
 
   return h(
     'div',
-    { className: `dgc-manager ${embedded ? 'dgc-manager-embedded' : ''}`.trim() },
+    { className: `dgc-manager ${embedded ? 'dgc-manager-embedded' : ''}`.trim(), ref: rootRef },
     h(StyleTag),
-    header,
-    h(PlacementCard, { embedded }),
-    state.stateError
-      ? h(
+    h(
+      'div',
+      { className: 'dgc-manager-inner' },
+      header,
+      h(PlacementCard, { embedded }),
+      state.stateError
+        ? h(
+            'div',
+            { className: 'dgc-banner dgc-banner-error', role: 'alert' },
+            h(Icon, { name: 'warning', size: 16 }),
+            h('span', null, state.stateError),
+            h(Button, { size: 'sm', variant: 'secondary', onClick: () => afterChange() }, t('common.retry')),
+            h(
+              Button,
+              { size: 'sm', variant: 'secondary', icon: 'refresh', onClick: () => window.location.reload() },
+              t('common.refreshPage'),
+            ),
+          )
+        : null,
+      h(ComposeCard, {
+        tab,
+        onTab: setTab,
+        moving,
+        dragOver,
+        onPick: pickInboxFolder,
+        onChanged: afterChange,
+      }),
+      h(
+        'section',
+        { className: 'dgc-env-section' },
+        h(
           'div',
-          { className: 'dgc-banner dgc-banner-error', role: 'alert' },
-          h(Icon, { name: 'warning', size: 16 }),
-          h('span', null, state.stateError),
-          h(Button, { size: 'sm', variant: 'secondary', onClick: () => afterChange() }, t('common.retry')),
+          { className: 'dgc-section-head' },
+          h('h2', null, t('manager.envList')),
+          h('span', { className: 'dgc-section-count' }, `${envs.length}`),
+          h('span', { className: 'dgc-section-sub' }, t('manager.inbox.independentHint')),
+        ),
+        state.stateLoading && !state.stateLoaded
+          ? h('div', { className: 'dgc-empty' }, h(Icon, { name: 'refresh', size: 20 }), h('p', null, t('common.loading')))
+          : envs.length === 0
+            ? h('div', { className: 'dgc-empty' }, h(Icon, { name: 'container', size: 24 }), h('p', null, t('manager.envEmpty')))
+            : h(
+                'div',
+                { className: 'dgc-env-list' },
+                envs.map((env) =>
+                  h(EnvCard, {
+                    key: env.id,
+                    env,
+                    refreshKey,
+                    onChanged: afterChange,
+                    onRefreshKey: () => setRefreshKey((value) => value + 1),
+                  }),
+                ),
+              ),
+      ),
+    ),
+    dragOver
+      ? renderPortal(
           h(
-            Button,
-            { size: 'sm', variant: 'secondary', icon: 'refresh', onClick: () => window.location.reload() },
-            t('common.refreshPage'),
+            'div',
+            { className: 'dgc-drop-overlay', role: 'presentation' },
+            h(
+              'div',
+              { className: 'dgc-drop-card' },
+              h(Icon, { name: 'down', size: 26 }),
+              h('strong', null, t('manager.inbox.overlayTitle')),
+              h('span', null, t('manager.inbox.overlayHint')),
+            ),
           ),
         )
       : null,
-    h(
-      'section',
-      { className: 'dgc-card dgc-inbox-card' },
-      h(
-        'div',
-        { className: 'dgc-card-head' },
-        h(
-          'div',
-          { className: 'dgc-inbox-head' },
-          h('div', { className: 'dgc-env-icon dgc-inbox-icon' }, h(Icon, { name: 'down', size: 18 })),
-          h('div', null, h('h3', null, t('manager.inbox.title')), h('p', { className: 'dgc-muted' }, t('manager.inbox.desc'))),
-        ),
-      ),
-      h(
-        'div',
-        { className: 'dgc-inbox-path-row' },
-        h(
-          'div',
-          { className: 'dgc-path-box' },
-          h(Icon, { name: 'folder', size: 14 }),
-          h('code', null, state.inboxPath || '…'),
-          h(IconButton, {
-            icon: 'copy',
-            label: t('common.copy'),
-            onClick: async () => {
-              const ok = await copyText(state.inboxPath);
-              notify(ok ? t('toast.copied') : t('toast.copyFailed'));
-            },
-          }),
-        ),
-        h(Button, { variant: 'secondary', icon: 'folder', onClick: openInbox }, t('manager.inbox.open')),
-      ),
-    ),
-    h(AddEnvForm, { onAdded: afterChange }),
-    h(ImportSnapshotCard, { onImported: afterChange }),
-    h(
-      'section',
-      { className: 'dgc-env-section' },
-      h(
-        'div',
-        { className: 'dgc-section-head' },
-        h('h2', null, t('manager.envList')),
-        h('span', { className: 'dgc-muted' }, `${envs.length}`),
-      ),
-      state.stateLoading && !state.stateLoaded
-        ? h('div', { className: 'dgc-empty' }, h(Icon, { name: 'refresh', size: 20 }), h('p', null, t('common.loading')))
-        : envs.length === 0
-          ? h('div', { className: 'dgc-empty' }, h(Icon, { name: 'container', size: 24 }), h('p', null, t('manager.envEmpty')))
-          : h(
-              'div',
-              { className: 'dgc-env-list' },
-              envs.map((env) =>
-                h(EnvCard, {
-                  key: env.id,
-                  env,
-                  refreshKey,
-                  onChanged: afterChange,
-                  onRefreshKey: () => setRefreshKey((value) => value + 1),
-                }),
-              ),
-            ),
-    ),
   );
 }
