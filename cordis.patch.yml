@@ -1,0 +1,4 @@
+# dsh-gui-container: read-only DSH snapshots and isolated DSH homes.
+- insert:
+    - id: dsh-gui-container
+      name: '@local/dsh-gui-container'

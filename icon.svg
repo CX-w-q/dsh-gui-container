@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="DSH Simulated Container">
+  <defs>
+    <linearGradient id="dgc-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#153a66"/>
+      <stop offset="1" stop-color="#0b1c33"/>
+    </linearGradient>
+  </defs>
+  <rect x="3" y="3" width="58" height="58" rx="14" fill="url(#dgc-bg)"/>
+  <rect x="15" y="16" width="34" height="9" rx="3" fill="#65c7ff"/>
+  <rect x="15" y="28" width="34" height="9" rx="3" fill="#8ddcff" opacity="0.85"/>
+  <rect x="15" y="40" width="34" height="9" rx="3" fill="#b6ebff" opacity="0.7"/>
+  <circle cx="21" cy="20.5" r="1.6" fill="#0b1c33"/>
+  <circle cx="21" cy="32.5" r="1.6" fill="#0b1c33"/>
+  <circle cx="21" cy="44.5" r="1.6" fill="#0b1c33"/>
+  <path d="M48 20v26" stroke="#effaff" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+</svg>

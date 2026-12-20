@@ -1,0 +1,16 @@
+# 依赖与缓存
+node_modules/
+*.log
+.env
+.env.*
+
+# 敏感/内部资料（仅本地保留，不随公开仓库发布）
+docs/screenshots/
+docs/research/
+
+# 系统与编辑器文件
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/

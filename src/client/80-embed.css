@@ -1,0 +1,339 @@
+/* ── in-window live environment embed (Desktop) ─────────────────────────── */
+
+.dgc-embed-overlay {
+  --dgc-bg: var(--dsw-alias-bg-base);
+  --dgc-surface: var(--dsw-alias-bg-layer-1);
+  --dgc-surface-2: var(--dsw-alias-bg-layer-2);
+  --dgc-surface-3: var(--dsw-alias-bg-layer-3);
+  --dgc-border: var(--dsw-alias-border-l1);
+  --dgc-border-strong: var(--dsw-alias-border-l2);
+  --dgc-text: var(--dsw-alias-label-primary);
+  --dgc-muted: var(--dsw-alias-label-secondary);
+  --dgc-faint: var(--dsw-alias-label-tertiary);
+  --dgc-accent: var(--dsw-alias-brand-primary);
+  --dgc-accent-soft: var(--dsw-alias-brand-primary-soft);
+  --dgc-primary-fill: var(--dsw-alias-button-primary-fill);
+  --dgc-primary-hover: var(--dsw-alias-button-primary-hover);
+  --dgc-danger: var(--dsw-alias-state-error-primary);
+  --dgc-success: var(--dsw-alias-state-success-primary);
+  --dgc-warn: var(--dsw-alias-state-warn-primary);
+  --dgc-hover: var(--dsw-alias-interactive-bg-hover);
+  --dgc-active: var(--dsw-alias-interactive-bg-active);
+  --dgc-code-bg: var(--dsw-alias-markdown-code-block);
+  --dgc-code-inline: var(--dsw-alias-markdown-inline-code);
+  --dgc-sidebar: var(--dsw-specific-sidebar-fill);
+  --dgc-font: var(--dsh-font-family-content, system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif);
+  --dgc-mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  --dgc-focus: var(--dsw-focus-ring-color);
+  --dgc-mask: var(--dsw-alias-bg-mask-drop);
+
+  /* Full-window, body-level surface that starts below the native title bar and
+     sits above every overlay at body level: viewer 3000, menus 3400/3500,
+     modals 4500, real DSH settings modal 1000, and the portaled toast (7500 is
+     raised above this embed separately). */
+  position: fixed;
+  top: var(--dsh-frame-top-clearance, 0px);
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 7000;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--dgc-bg);
+  color: var(--dgc-text);
+  font-family: var(--dgc-font);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.dgc-embed-overlay *,
+.dgc-embed-overlay *::before,
+.dgc-embed-overlay *::after {
+  box-sizing: border-box;
+}
+
+.dgc-embed-overlay button {
+  font-family: inherit;
+}
+
+.dgc-embed-overlay h2,
+.dgc-embed-overlay p {
+  margin: 0;
+}
+
+/* ToastHost is portaled to <body> (01-core.js), so this keeps stop/acquire
+   notifications visible above the live embed (7000) while it covers the page. */
+.dgc-toast {
+  z-index: 7500;
+}
+
+/* ── return bar (always above the guest, never covered by it) ────────────── */
+
+.dgc-embed-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex: none;
+  min-height: 50px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--dgc-border);
+  background: var(--dgc-surface);
+  color: var(--dgc-text);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12);
+}
+
+.dgc-embed-bar-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.dgc-embed-back {
+  flex: none;
+}
+
+.dgc-embed-divider {
+  flex: none;
+  width: 1px;
+  height: 20px;
+  background: var(--dgc-border);
+}
+
+.dgc-embed-ident {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.dgc-embed-title {
+  overflow: hidden;
+  max-width: 340px;
+  color: var(--dgc-text);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dgc-embed-ident .dgc-badge {
+  flex: none;
+}
+
+.dgc-embed-port {
+  flex: none;
+  padding: 1px 7px;
+  border: 1px solid var(--dgc-border);
+  border-radius: 6px;
+  background: var(--dgc-surface-2);
+  color: var(--dgc-muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.dgc-embed-local {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  color: var(--dgc-faint);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.dgc-embed-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.dgc-embed-phase {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 2px;
+  color: var(--dgc-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.dgc-embed-phase.is-error {
+  color: var(--dgc-danger);
+}
+
+.dgc-embed-stop {
+  color: var(--dgc-text);
+}
+
+/* ── stage + guest webview ───────────────────────────────────────────────── */
+
+.dgc-embed-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  background: var(--dgc-bg);
+}
+
+.dgc-embed-host {
+  position: absolute;
+  inset: 0;
+  min-width: 0;
+  min-height: 0;
+}
+
+.dgc-embed-webview {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  background: var(--dgc-bg);
+}
+
+/* ── loading / error cards (sit above the stage, below the return bar) ───── */
+
+.dgc-embed-state {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  background: radial-gradient(1100px 520px at 50% 32%, var(--dgc-surface) 0%, var(--dgc-bg) 72%);
+}
+
+.dgc-embed-state-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 540px;
+  padding: 28px 34px;
+  border: 1px solid var(--dgc-border);
+  border-radius: 14px;
+  background: var(--dgc-surface);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.32);
+  text-align: center;
+}
+
+.dgc-embed-state-card h2 {
+  color: var(--dgc-text);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.dgc-embed-state-text {
+  color: var(--dgc-muted);
+  font-size: 13px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.dgc-embed-state-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: var(--dgc-surface-2);
+  background: color-mix(in srgb, var(--dgc-danger) 14%, var(--dgc-surface-2));
+  color: var(--dgc-danger);
+}
+
+.dgc-embed-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.dgc-embed-state-loading .dgc-embed-state-card {
+  min-width: 320px;
+}
+
+/* ── spinner ─────────────────────────────────────────────────────────────── */
+
+.dgc-embed-spinner {
+  display: inline-block;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid var(--dgc-border-strong);
+  border-top-color: var(--dgc-accent);
+  animation: dgc-embed-spin 0.8s linear infinite;
+}
+
+.dgc-embed-spinner-sm {
+  width: 12px;
+  height: 12px;
+}
+
+.dgc-embed-spinner-lg {
+  width: 28px;
+  height: 28px;
+  border-width: 3px;
+}
+
+@keyframes dgc-embed-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dgc-embed-spinner {
+    animation-duration: 2.2s;
+  }
+}
+
+/* ── narrower windows ────────────────────────────────────────────────────── */
+
+@media (max-width: 1100px) {
+  .dgc-embed-local {
+    display: none;
+  }
+
+  .dgc-embed-title {
+    max-width: 220px;
+  }
+}
+
+@media (max-width: 880px) {
+  .dgc-embed-port,
+  .dgc-embed-phase {
+    display: none;
+  }
+
+  .dgc-embed-title {
+    max-width: 150px;
+  }
+
+  .dgc-embed-bar {
+    gap: 8px;
+    padding: 8px 10px;
+  }
+
+  .dgc-embed-state {
+    padding: 18px;
+  }
+
+  .dgc-embed-state-card {
+    padding: 22px 20px;
+  }
+}

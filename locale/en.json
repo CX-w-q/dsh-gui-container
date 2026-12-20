@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "DSH Simulated Container",
+    "description": "Read-only viewer for external DSH sessions, plugins and skills, plus isolated .dsh environments and snapshots."
+  }
+}
