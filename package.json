@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-gui-container",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "DSH 模拟容器：只读查看外部 DSH 环境，并管理隔离的多套 .dsh 环境与快照。",
   "type": "module",

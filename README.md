@@ -9,7 +9,7 @@
 - **快照与导出**：从任意环境保存快照，支持「仅会话记录」「完整必要记录」「完整文件夹」；默认排除凭据，可显式包含。快照可导出为单个 `.zip` 文件；管理页「导入快照」可把文件夹或 `.zip` 文件（如 DSH 迁移备份）导入为只读快照。
 - **本地优先**：只在本机回环地址上提供接口；只读模式不发起任何外网请求。
 
-当前适配：DeepSeek Harness Desktop `0.2.1-rc.2`（实测），会话格式以 v4 为主。其他版本结构可能不同。
+当前适配：DeepSeek Harness Desktop `0.2.2-rc.5`（实测），会话格式以 v4 为主。其他版本结构可能不同。
 
 ## 入口
 
@@ -151,7 +151,7 @@ tmp/                   ZIP 导出时的临时暂存目录（打包完成后清�
 - 收件箱移动接口只接受本机绝对路径；拒绝符号链接、普通文件、非 DSH 目录、插件数据目录及其上级目录；删除收件箱条目时只允许删除 `inbox/` 的直接子文件夹。
 - **已知限制**：
   - 桌面端 live 窗口内嵌依赖当前 DSH Desktop 的 preload 桥（`window.dshDesktop.browser.acquire/release`）与 `<webview>` 租约策略；普通 Web 环境只回退为新窗口/标签页，不内嵌。若未来 DSH 改动该内部接口，内嵌可能失效，届时插件会报错并提供「在系统浏览器打开」。
-  - 模拟容器的样式按 DeepSeek Harness Desktop `0.2.1-rc.2` 的真实布局与主题 token 还原；DSH 大幅改版后可能需要同步调整。过程组的“N 步 / M 次工具调用”是折叠摘要，不显示真实耗时；用户气泡为纯文本换行（不渲染行内 Markdown）。
+  - 模拟容器的样式按 DeepSeek Harness Desktop `0.2.1-rc.2` 的真实布局与主题 token 还原，并已在 `0.2.2-rc.5` 下回归验证；字体跟随当前 DSH 的 `--dsw-font-family` / `--ds-font-family-code`（`0.2.2` 中旧的 `--dsh-font-family-content` 已移除）。DSH 大幅改版后可能需要同步调整。过程组的“N 步 / M 次工具调用”是折叠摘要，不显示真实耗时；用户气泡为纯文本换行（不渲染行内 Markdown）。
   - 打开 live 内嵌页时，宿主窗口的 `Ctrl+Shift+I` / `F12` 可能被 guest 焦点截获，先点返回条或宿主空白区域再按。
   - ZIP 不保存空文件夹；经典 ZIP 上限约为 4 GB / 60000 个文件，超出时请改用「导出到指定文件夹」。ZIP64 打包/解包暂不支持；加密 ZIP 不支持导入（会明确拒绝）；ZIP 解压与索引时会在宿主进程内同步执行，超大备份会阻塞请求数秒。
   - 子代理会话只计入所属主会话的“子会话”数，不作为顶层会话列出。
@@ -209,7 +209,7 @@ node --test test/inbox.test.mjs test/host-routes.test.mjs
 
 ### 更新 Client 后必须重启 DSH Desktop
 
-实测 DeepSeek Harness Desktop `0.2.1-rc.2` 会在 Host 进程启动时缓存一份 boot injections（包含每个插件 bundle 的 `rev`，由 `client.js` 的 mtime/size 决定）。重建 `client.js` 后，Host 侧 HMR 会把模块图换到新 rev，但**已经运行的 Desktop 主进程仍可能把旧 rev 发给新页面**；此时页面刷新会表现为：
+实测 DeepSeek Harness Desktop `0.2.2-rc.5`（以及此前的 `0.2.1-rc.2`）会在 Host 进程启动时缓存一份 boot injections（包含每个插件 bundle 的 `rev`，由 `client.js` 的 mtime/size 决定）。重建 `client.js` 后，Host 侧 HMR 会把模块图换到新 rev，但**已经运行的 Desktop 主进程仍可能把旧 rev 发给新页面**；此时页面刷新会表现为：
 
 - 控制台 `GET dsh-app://app/plugins/??@local/dsh-gui-container/client.js&rev=<旧rev> 404`；
 - `web boot: 1 entry did not activate` / `@local/dsh-gui-container: import failed`，并弹出 DSH 的“应用无法启动或已意外停止”原生恢复对话框（包含“退出 / 重启 / 禁用第三方插件…”）。

@@ -28,8 +28,8 @@
   --dgc-code-bg: var(--dsw-alias-markdown-code-block);
   --dgc-code-inline: var(--dsw-alias-markdown-inline-code);
   --dgc-sidebar: var(--dsw-specific-sidebar-fill);
-  --dgc-font: var(--dsh-font-family-content, system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif);
-  --dgc-mono: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+  --dgc-font: var(--dsw-font-family, system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif);
+  --dgc-mono: var(--ds-font-family-code, ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace);
   --dgc-focus: var(--dsw-focus-ring-color);
   --dgc-mask: var(--dsw-alias-bg-mask-drop);
   color: var(--dgc-text);
@@ -1467,7 +1467,7 @@
 .dgc-viewer-overlay {
   --dgc-bg: var(--dsw-alias-bg-base);
   --dgc-sidebar: var(--dsw-specific-sidebar-fill);
-  --dgc-font: var(--dsw-font-family, var(--dsh-font-family-content, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif));
+  --dgc-font: var(--dsw-font-family, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif);
   --dgc-mono: var(--ds-font-family-code, ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace);
   position: fixed;
   inset: 0;
